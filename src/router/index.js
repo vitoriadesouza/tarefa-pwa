@@ -1,22 +1,35 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import HomeView from '../views/HomeView.vue';
-import AboutView from '../views/AboutView.vue';
+import HomeView from '@/views/HomeView.vue';
 
 const routes = [
   {
     path: '/',
     name: 'home',
     component: HomeView,
+    meta: { title: 'Registros' },
   },
   {
-    path: '/about',
-    name: 'about',
-    component: AboutView,
+    path: '/registro/:id',
+    name: 'registro-detalhe',
+    component: () => import('@/views/RecordDetailView.vue'),
+    meta: { title: 'Detalhes' },
+  },
+  {
+    path: '/registro/:id/editar',
+    name: 'registro-editar',
+    component: () => import('@/views/RecordsView.vue'),
+    meta: { title: 'Editar' },
+  },
+  {
+    path: '/novo',
+    name: 'registro-novo',
+    component: () => import('@/views/RecordFormView.vue'),
+    meta: { title: 'Novo Registro' },
   },
 ];
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(),
   routes,
 });
 
