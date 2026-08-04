@@ -1,58 +1,89 @@
-<script setup>
-import { useRouter, useRoute } from 'vue-router';
-
-const router = useRouter();
-const route = useRoute();
-
-const props = defineProps({
-  title: { type: String, default: '' },
-});
-
-const showBack = route.name !== 'home';
-
-function goBack() {
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    router.push({ name: 'home' });
-  }
-}
-</script>
-
 <template>
   <header class="app-header">
-    <button v-if="showBack" class="back-btn" @click="goBack">← Voltar</button>
-    <h1 class="header-title">{{ title || route.meta.title }}</h1>
+    <h1>Meu gestor de Tarefas!!!!</h1>
+
+    <nav>
+      <router-link to="/">Início</router-link>
+      <router-link to="/about">Sobre</router-link>
+      <router-link to="/register">Criar conta</router-link>
+
+
+      <span v-if="authStore.userEmail" class="user-email">
+        {{ authStore.userEmail }}
+      </span>
+
+      <button
+        v-if="authStore.isAuthenticated"
+        class="logout-btn"
+        @click="handleLogout"
+      >
+        Sair
+      </button>
+    </nav>
   </header>
 </template>
 
+<script setup>
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+
+const router = useRouter();
+const authStore = useAuthStore();
+
+function handleLogout() {
+  authStore.logout();
+  router.push('/login');
+}
+</script>
+
 <style scoped>
 .app-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  display: flex;
+  justify-content: space-between; /* corrigido */
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 2px solid #4a90d9;
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  font-size: 1.4rem;
+  color: #4a90d9;
+}
+
+nav {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #0b5cff;
-  color: #fff;
-  padding: 12px 16px;
-  z-index: 100;
+  gap: 16px;
 }
 
-.back-btn {
-  background: none;
+nav a {
+  text-decoration: none;
+  color: #666;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+nav a.router-link-active {
+  color: #4a90d9;
+}
+
+.user-email {
+  font-size: 0.85rem;
+  color: #333;
+  font-weight: 500;
+}
+
+.logout-btn {
+  padding: 6px 10px;
   border: none;
-  color: #fff;
-  font-size: 1rem;
+  background: #e74c3c;
+  color: white;
+  border-radius: 4px;
   cursor: pointer;
-  padding: 8px;
-  min-height: 44px;
 }
 
-.header-title {
-  font-size: 1.125rem;
-  font-weight: 600;
+.logout-btn:hover {
+  background: #c0392b;
 }
 </style>

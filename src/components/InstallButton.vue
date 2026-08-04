@@ -1,69 +1,84 @@
 <template>
-  <button
-    v-if="installEvent"
-    @click="installPwa"
-    class="install-btn"
-  >
-    📥 Instalar Aplicativo
-  </button>
+  <transition name="fade">
+    <button
+      v-if="deferredPrompt"
+      class="install-btn"
+      @click="installApp"
+    >
+      📲 Instalar App
+    </button>
+  </transition>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted } from 'vue'
 
-const installEvent = ref(null);
-
-// Escuta o evento do navegador que avisa que o app pode ser instalado
-const handleBeforeInstallPrompt = (e) => {
-  e.preventDefault(); // Impede o popup padrão do navegador imediatamente
-  installEvent.value = e; // Salva o evento para disparar no clique do botão
-};
+const deferredPrompt = ref(null)
 
 onMounted(() => {
-  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-});
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    deferredPrompt.value = e
+  })
 
-onUnmounted(() => {
-  window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-});
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt.value = null
+    console.log('PWA instalada com sucesso')
+  })
+})
 
-// Função que é chamada ao clicar no botão
-const installPwa = async () => {
-  if (!installEvent.value) return;
+const installApp = async () => {
+  if (!deferredPrompt.value) return
 
-  // Mostra o prompt de instalação do navegador
-  installEvent.value.prompt();
+  deferredPrompt.value.prompt()
 
-  // Espera a escolha do usuário (se aceitou ou recusou)
-  const { outcome } = await installEvent.value.userChoice;
-  console.log(`Usuário respondeu à instalação: ${outcome}`);
+  const { outcome } = await deferredPrompt.value.userChoice
+  console.log('Resultado:', outcome)
 
-  // Limpa o evento para o botão sumir após a escolha
-  installEvent.value = null;
-};
+  deferredPrompt.value = null
+}
 </script>
 
 <style scoped>
 .install-btn {
-  background-color: #4a90d9;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+
+  background: linear-gradient(135deg, #42b883, #2c3e50);
   color: white;
+
   border: none;
-  padding: 10px 20px;
-  font-size: 16px;
-  font-weight: bold;
-  border-radius: 8px;
+  border-radius: 12px;
+
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+
   cursor: pointer;
-  transition: background-color 0.2s, transform 0.1s;
-  display: block;
-  margin: 15px auto;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  transition: all 0.25s ease;
 }
 
 .install-btn:hover {
-  background-color: #357abd;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
 }
 
 .install-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
+}
+
+/* animação suave */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
 }
 </style>

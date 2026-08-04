@@ -1,15 +1,14 @@
-import api from './config'
+import apiClient from './config';
 
-export const register = (email, password) => {
-  return api.post('/api/users/register', {
-    email,
-    password
-  })
-}
+export default {
+  login(email, password) {
+    return apiClient.post('/api/token', { email, password });
+  },
 
-export const login = (email, password) => {
-  return api.post('/api/token', {
-    email,
-    password
-  })
-}
+  register(email, password) {
+    return apiClient.post('/api/users/register', {
+      email,
+      password,
+    });
+  },
+};

@@ -19,35 +19,36 @@
         Cancelar
       </button>
     </div>
+
     <div class="image-section">
-      <img
-        v-if="previewUrl || editingTask?.img_url"
-        :src="previewUrl || editingTask?.img_url"
-        class="image-preview"
-        alt="Imagem da tarefa"
-      />
-      <label class="image-label" :class="{ disabled: uploading }">
-        <span v-if="uploading" class="upload-status">Enviando...</span>
-        <span v-else>
-          {{ previewUrl || editingTask?.img_url
-            ? 'Trocar imagem'
-            : 'Adicionar imagem'
-          }}
-        </span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          capture="environment"
-          class="image-input"
-          :disabled="uploading"
-          @change="handleImageChange"
-        />
-      </label>
-      <p class="image-help">
-        Em celular, o botão pode abrir a câmera.
-        Em notebook, abre o seletor de arquivos.
-      </p>
-    </div>
+  <img
+    v-if="previewUrl || editingTask.img_url"
+    :src="previewUrl || editingTask.img_url"
+    class="image-preview"
+    alt="Imagem da tarefa"
+  />
+  <label class="image-label" :class="{ disabled: uploading }">
+    <span v-if="uploading" class="upload-status">Enviando...</span>
+    <span v-else>
+      {{ previewUrl || editingTask.img_url
+        ? 'Trocar imagem'
+        : 'Adicionar imagem'
+      }}
+    </span>
+    <input
+      type="file"
+      accept="image/jpeg,image/png"
+      capture="environment"
+      class="image-input"
+      :disabled="uploading"
+      @change="handleImageChange"
+    />
+  </label>
+  <p class="image-help">
+    Em celular, o botão pode abrir a câmera.
+    Em notebook, abre o seletor de arquivos.
+  </p>
+</div>
   </form>
 </template>
 
@@ -62,43 +63,39 @@ const props = defineProps({
   },
 })
 
-const isMobileDevice = ref(
-  /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent,
-  ),
-);
-
 const emit = defineEmits(['add', 'update', 'cancel'])
 const newTask = ref('')
 const previewUrl = ref(null)
 const imgAttachmentKey = ref(null)
 const uploading = ref(false)
 
+
+
 watch(
   () => props.editingTask,
   (task) => {
-    newTask.value = task ? task.title : ''
-    if (previewUrl.value) URL.revokeObjectURL (previewUrl.value);
-    previewUrl.value = null
-    imgAttachmentKey.value = null
+    newTask.value = task ? task.title : '';
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+    previewUrl.value = null;
+    imgAttachmentKey.value = null;
   },
-)
+);
 
 async function handleImageChange(event) {
-  const file = event.target.files[0]
-  if (!file) return
-  if (previewUrl.value) URL.revokeObjectURL (previewUrl.value);
-  previewUrl.value = URL.createObjectURL(file)
-  uploading.value = true
+  const file = event.target.files[0];
+  if (!file) return;
+   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = URL.createObjectURL(file);
+  uploading.value = true;
   try {
-    const response = await tasksApi.uploadImage(file)
-    imgAttachmentKey.value = response.data.attachment_key
+    const response = await tasksApi.uploadImage(file);
+    imgAttachmentKey.value = response.data.attachment_key;
   } catch (err) {
-    console.error('Erro ao fazer upload da imagem', err)
-    previewUrl.value = null
-    imgAttachmentKey.value = null
+    console.error('Erro ao fazer upload da imagem', err);
+    previewUrl.value = null;
+    imgAttachmentKey.value = null;
   } finally {
-    uploading.value = false
+    uploading.value = false;
   }
 }
 
@@ -124,7 +121,7 @@ function handleSubmit() {
 
 function handleCancel() {
   newTask.value = ''
-  if (previewUrl.value) URL.revokeObjectURL (previewUrl.value);
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = null
   imgAttachmentKey.value = null
   emit('cancel')
@@ -188,8 +185,15 @@ function handleCancel() {
 }
 
 .task-button-cancel:hover {
-  border-color: #aaa;
+  border-color: #aaa;.image-help {
+  font-size: 0.75rem;
+  color: #999;
+  margin: 0;
+  flex-basis: 100%;
 }
+}
+
+
 
 .image-section {
   display: flex;
@@ -224,6 +228,13 @@ function handleCancel() {
   transition: background-color 0.2s;
 }
 
+.image-help {
+  font-size: 0.75rem;
+  color: #999;
+  margin: 0;
+  flex-basis: 100%;
+}
+
 .image-label:hover:not(.disabled) {
   background: #eaf2fb;
 }
@@ -239,11 +250,5 @@ function handleCancel() {
 
 .upload-status {
   color: #888;
-}
-.image-help {
-  font-size: 0.75rem;
-  color: #999;
-  margin: 0;
-  flex-basis: 100%;
 }
 </style>
