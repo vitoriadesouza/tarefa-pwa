@@ -19,7 +19,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import authApi from '../api/authApi';
+import authApi from '@/api/authApi';
 
 const router = useRouter();
 
@@ -37,14 +37,10 @@ const handleRegister = async () => {
   }
 
   try {
-    console.log("Tentando cadastrar com:", email.value);
     await authApi.register(email.value, password.value);
 
     router.push('/login?registered=true');
   } catch (err) {
-    // Exibe o erro detalhado no Console do navegador
-    console.error("Erro detalhado na requisição:", err);
-
     errorMessage.value =
       err.response?.data?.detail || 'Erro ao cadastrar';
   }

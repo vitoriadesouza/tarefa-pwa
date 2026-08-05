@@ -1,3 +1,17 @@
+<script setup lang="ts">
+// Define a estrutura de um registro individual
+interface RecordItem {
+  id: number | string;
+  title: string;
+  duration: number | string;
+}
+
+// Declara a propriedade 'records' para que o TypeScript a reconheça
+defineProps<{
+  records: RecordItem[];
+}>();
+</script>
+
 <template>
   <div class="record-list">
     <div v-for="record in records" :key="record.id" class="record-card">
