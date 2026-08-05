@@ -1,6 +1,5 @@
 <script setup>
 import { RouterLink } from 'vue-router';
-import AppHeader from '@/components/layout/AppHeader.vue';
 import { useRecords } from '@/composables/useRecords';
 
 const { totalRecords, totalDuration } = useRecords();
@@ -8,8 +7,6 @@ const { totalRecords, totalDuration } = useRecords();
 
 <template>
   <div>
-    <AppHeader title="Registro de Atividades" />
-
     <div class="page">
       <div class="hero">
         <h2>Bem-vindo!</h2>

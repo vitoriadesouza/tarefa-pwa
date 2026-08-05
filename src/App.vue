@@ -21,7 +21,7 @@ const authStore = useAuthStore()
 // Re-fetch automático quando o usuário clica em uma notificação e foca o app
 function onSwMessage(event) {
   if (event.data?.type === 'PUSH_NOTIFICATION_CLICKED') {
-    tasksStore.fetchTasks() //
+    tasksStore.fetchTasks() // 
   }
 }
 
@@ -36,7 +36,7 @@ onMounted(async () => {
     'serviceWorker' in navigator &&
     'Notification' in window &&
     Notification.permission === 'granted' &&
-    !localStorage.getItem('push_endpoint') //
+    !localStorage.getItem('push_endpoint') // 
   ) {
     navigator.serviceWorker.ready
       .then((reg) => authStore.subscribe(reg))
@@ -50,9 +50,3 @@ onUnmounted(() => {
   }
 })
 </script>
-
-<style scoped>
-main {
-  padding-bottom: 40px;
-}
-</style>

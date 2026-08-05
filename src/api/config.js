@@ -15,13 +15,11 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
-
-  // Só adiciona o header se houver um valor real salvo
-  const pushEndpoint = localStorage.getItem('push_endpoint')
-  if (pushEndpoint && pushEndpoint !== 'undefined' && pushEndpoint !== 'null') {
+  // Permite que o backend exclua esta sessão ao enviar notificações
+  const pushEndpoint = localStorage.getItem('push_endpoint') // 
+  if (pushEndpoint) {
     config.headers['X-Push-Endpoint'] = pushEndpoint
   }
-
   return config
 })
 

@@ -27,10 +27,10 @@ onMounted(() => {
   if (
     authStore.isAuthenticated &&
     'Notification' in window &&
-    Notification.permission === 'default' && //
+    Notification.permission === 'default' && // 
     !localStorage.getItem('push_prompt_dismissed')
   ) {
-    setTimeout(() => { visible.value = true }, 2000) //
+    setTimeout(() => { visible.value = true }, 2000) // 
   }
 })
 
@@ -39,13 +39,13 @@ async function allow() {
   const granted = await authStore.requestPermission()
   if (granted) {
     const reg = await navigator.serviceWorker.ready
-    await authStore.subscribe(reg) //
+    await authStore.subscribe(reg) // 
   }
 }
 
 function dismiss() {
   visible.value = false
-  localStorage.setItem('push_prompt_dismissed', '1') //
+  localStorage.setItem('push_prompt_dismissed', '1') // 
 }
 </script>
 

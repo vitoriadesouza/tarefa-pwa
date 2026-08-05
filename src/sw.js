@@ -50,12 +50,12 @@ registerRoute(
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
-    self.skipWaiting() //
+    self.skipWaiting() // 
   }
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim()) //
+  event.waitUntil(self.clients.claim()) // 
 })
 
 // ── Recebendo push notifications ───────────────────────────────────────────
@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
 
   let payload
   try {
-    payload = event.data.json() //
+    payload = event.data.json() // 
   } catch {
     payload = { event: 'unknown', message: event.data.text() }
   }
@@ -77,7 +77,7 @@ self.addEventListener('push', (event) => {
       body,
       icon: icon || '/icons/icon-192x192.png',
       badge: '/icons/icon-192x192.png',
-      data: payload,          //
+      data: payload,          // 
       vibrate: [200, 100, 200],
     }),
   )
@@ -119,7 +119,7 @@ self.addEventListener('notificationclick', (event) => {
         // Se o app já está aberto em alguma aba, foca ela
         for (const client of clientList) {
           if (client.url.includes(self.registration.scope) && 'focus' in client) {
-            client.postMessage({ //
+            client.postMessage({ // 
               type: 'PUSH_NOTIFICATION_CLICKED',
               payload: event.notification.data,
             })

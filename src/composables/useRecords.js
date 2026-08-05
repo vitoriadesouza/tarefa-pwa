@@ -7,14 +7,23 @@ const records = ref([]);
 const STORAGE_KEY = 'records';
 
 function loadFromStorage() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    records.value = JSON.parse(stored);
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      records.value = JSON.parse(stored);
+    }
+  } catch (error) {
+    console.error('Erro ao carregar do localStorage:', error);
+    records.value = [];
   }
 }
 
 function saveToStorage() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records.value));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.value));
+  } catch (error) {
+    console.error('Erro ao salvar no localStorage:', error);
+  }
 }
 
 // Carrega dados ao importar o composable
@@ -22,14 +31,18 @@ loadFromStorage();
 
 export function useRecords() {
   const totalRecords = computed(() => records.value.length);
+  
   const totalDuration = computed(() => {
-    return records.value.reduce((sum, r) => sum + r.duration, 0);
+    return records.value.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
   });
 
   function addRecord(record) {
     const newRecord = {
       id: Date.now(),
-      ...record,
+      title: record.title || '',
+      duration: Number(record.duration) || 0,
+      completed: Boolean(record.completed),
+      notes: record.notes || '',
       createdAt: new Date().toISOString(),
     };
     records.value.unshift(newRecord); // Adiciona no início
@@ -38,15 +51,17 @@ export function useRecords() {
   }
 
   function getRecord(id) {
-    return records.value.find((r) => r.id === parseInt(id));
+    if (!id) return null;
+    return records.value.find((r) => String(r.id) === String(id));
   }
 
   function updateRecord(id, updates) {
-    const index = records.value.findIndex((r) => r.id === parseInt(id));
+    const index = records.value.findIndex((r) => String(r.id) === String(id));
     if (index !== -1) {
       records.value[index] = {
         ...records.value[index],
         ...updates,
+        duration: updates.duration !== undefined ? Number(updates.duration) : records.value[index].duration,
         updatedAt: new Date().toISOString(),
       };
       saveToStorage();
@@ -56,7 +71,7 @@ export function useRecords() {
   }
 
   function deleteRecord(id) {
-    records.value = records.value.filter((r) => r.id !== parseInt(id));
+    records.value = records.value.filter((r) => String(r.id) !== String(id));
     saveToStorage();
   }
 

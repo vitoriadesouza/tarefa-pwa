@@ -27,6 +27,36 @@ const routes = [
     name: 'register',
     component: RegisterView,
   },
+  {
+    path: '/records',
+    name: 'records',
+    component: () => import('../views/RecordsView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/records/new/edit',
+    name: 'record-create-legacy',
+    component: () => import('../views/RecordFormView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/records/new',
+    name: 'record-create',
+    component: () => import('../views/RecordFormView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/records/:id/edit',
+    name: 'record-edit',
+    component: () => import('../views/RecordFormView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/records/:id',
+    name: 'record-detail',
+    component: () => import('../views/RecordDetailView.vue'),
+    meta: { requiresAuth: true },
+  },
 ];
 
 const router = createRouter({
