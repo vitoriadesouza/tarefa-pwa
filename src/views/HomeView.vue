@@ -21,10 +21,10 @@
     <p v-if="store.loading" class="loading-message">Carregando tarefas...</p>
 
     <template v-else>
-      <section v-if="store.pendingTasks.length > 0">
-        <h2 class="section-title">Pendentes ({{ store.pendingTasks.length }})</h2>
+      <section v-if="pendingTasksList.length > 0">
+        <h2 class="section-title">Pendentes ({{ pendingTasksList.length }})</h2>
         <TaskItem
-          v-for="task in store.pendingTasks"
+          v-for="task in pendingTasksList"
           :key="task.id"
           :task="task"
           @toggle="handleToggle"
@@ -33,10 +33,10 @@
         />
       </section>
 
-      <section v-if="store.completedTasks.length > 0">
-        <h2 class="section-title">Concluídas ({{ store.completedTasks.length }})</h2>
+      <section v-if="completedTasksList.length > 0">
+        <h2 class="section-title">Concluídas ({{ completedTasksList.length }})</h2>
         <TaskItem
-          v-for="task in store.completedTasks"
+          v-for="task in completedTasksList"
           :key="task.id"
           :task="task"
           @toggle="handleToggle"
@@ -45,10 +45,10 @@
         />
       </section>
 
-      <p v-if="store.tasks.length === 0" class="empty-message">
+      <p v-if="allTasksList.length === 0" class="empty-message">
         Nenhuma tarefa cadastrada. Adicione uma acima.
       </p>
-      <p v-else-if="store.filteredTasks.length === 0" class="empty-message">
+      <p v-else-if="filteredTasksList.length === 0" class="empty-message">
         Nenhuma tarefa encontrada para "{{ store.filterText }}".
       </p>
     </template>
@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import TaskForm from '../components/TaskForm.vue'
 import TaskItem from '../components/TaskItem.vue'
 import InstallButton from '../components/InstallButton.vue'
@@ -66,6 +66,12 @@ import { useTasksStore } from '../stores/tasks.js'
 
 const store = useTasksStore()
 const editingTask = ref(null)
+
+// Garante arrays vazios [] como fallback caso a store retorne undefined
+const pendingTasksList = computed(() => store.pendingTasks || [])
+const completedTasksList = computed(() => store.completedTasks || [])
+const filteredTasksList = computed(() => store.filteredTasks || [])
+const allTasksList = computed(() => store.tasks || [])
 
 onMounted(() => {
   store.fetchTasks()
