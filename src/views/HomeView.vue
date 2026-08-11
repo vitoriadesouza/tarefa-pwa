@@ -9,6 +9,15 @@
       @cancel="handleCancel"
     />
 
+    <div class="search-container">
+      <input
+        v-model="store.filterText"
+        type="text"
+        placeholder="Buscar tarefa por título..."
+        class="search-input"
+      />
+    </div>
+
     <p v-if="store.loading" class="loading-message">Carregando tarefas...</p>
 
     <template v-else>
@@ -38,6 +47,9 @@
 
       <p v-if="store.tasks.length === 0" class="empty-message">
         Nenhuma tarefa cadastrada. Adicione uma acima.
+      </p>
+      <p v-else-if="store.filteredTasks.length === 0" class="empty-message">
+        Nenhuma tarefa encontrada para "{{ store.filterText }}".
       </p>
     </template>
 
@@ -87,6 +99,25 @@ function handleRemove(id) {
 </script>
 
 <style scoped>
+.search-container {
+  margin: 16px 0;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus {
+  border-color: #42b983;
+}
+
 .section-title {
   font-size: 1rem;
   color: #666;
