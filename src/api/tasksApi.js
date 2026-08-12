@@ -5,7 +5,6 @@ const tasksApi = {
     return apiClient.get('/tasks')
   },
 
-  // ✅ Corrigido: Agora aceita o objeto payload direto ({ title: '...', attachment_key: '...' })
   create(payload) {
     return apiClient.post('/tasks', payload)
   },
