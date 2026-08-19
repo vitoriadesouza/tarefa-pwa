@@ -20,68 +20,86 @@
       </button>
     </div>
 
-  <div class="image-section">
-    <!-- Preview da imagem já salva ou capturada -->
-    <img
-      v-if="previewUrl || editingTask?.img_url"
-      :src="previewUrl || editingTask?.img_url"
-      class="image-preview"
-      alt="Imagem da tarefa"
-    />
-
-    <!-- Input com capture (padrão) -->
-    <label class="image-label" :class="{ disabled: uploading }">
-      <span v-if="uploading" class="upload-status">Enviando...</span>
-      <span v-else>Adicionar imagem</span>
-      <input
-        type="file"
-        accept="image/jpeg,image/png"
-        capture="environment"
-        class="image-input"
-        :disabled="uploading"
-        @change="handleImageChange"
+    <!-- Seção de Imagem -->
+    <div class="image-section">
+      <!-- Preview da imagem já salva ou capturada -->
+      <img
+        v-if="previewUrl || editingTask?.img_url"
+        :src="previewUrl || editingTask?.img_url"
+        class="image-preview"
+        alt="Imagem da tarefa"
       />
-    </label>
 
-    <!-- Alternativa com preview ao vivo -->
-    <button
-      type="button"
-      class="task-button-secondary"
-      @click="showCameraCapture = !showCameraCapture"
-    >
-      {{ showCameraCapture ? 'Fechar câmera' : 'Abrir preview ao vivo' }}
-    </button>
+      <!-- Input com capture (padrão) -->
+      <label class="image-label" :class="{ disabled: uploading }">
+        <span v-if="uploading" class="upload-status">Enviando...</span>
+        <span v-else>Adicionar imagem</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          capture="environment"
+          class="image-input"
+          :disabled="uploading"
+          @change="handleImageChange"
+        />
+      </label>
 
-    <CameraCapture
-      v-if="showCameraCapture"
-      @captured="handleCameraCapture"
-    />
-  </div>
+      <!-- Alternativa com preview ao vivo -->
+      <button
+        type="button"
+        class="task-button-secondary"
+        @click="showCameraCapture = !showCameraCapture"
+      >
+        {{ showCameraCapture ? 'Fechar câmera' : 'Abrir preview ao vivo' }}
+      </button>
+
+      <CameraCapture
+        v-if="showCameraCapture"
+        @captured="handleCameraCapture"
+      />
+    </div>
+    <LocationButton/>
   </form>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
 import tasksApi from '../api/tasksApi.js'
+import CameraCapture from './CameraCapture.vue'
+import LocationButton from './LocationButton.vue'
 
 const props = defineProps({
   editingTask: {
     type: Object,
     default: null,
   },
+  location: {
+    type: Object,
+    default: null,
+  },
+  loadingLocation: {
+    type: Boolean,
+    default: false,
+  },
+  locationError: {
+    type: String,
+    default: '',
+  },
 })
 
-const emit = defineEmits(['add', 'update', 'cancel'])
+const emit = defineEmits(['add', 'update', 'cancel', 'request-location'])
+
 const newTask = ref('')
 const previewUrl = ref(null)
 const imgAttachmentKey = ref(null)
 const uploading = ref(false)
+const showCameraCapture = ref(false)
 
 watch(
   () => props.editingTask,
   (task) => {
-    newTask.value = task ? task.title : '';
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+    newTask.value = task ? task.title : ''
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
     previewUrl.value = null
     imgAttachmentKey.value = null
   },
@@ -90,7 +108,7 @@ watch(
 async function handleImageChange(event) {
   const file = event.target.files[0]
   if (!file) return
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = URL.createObjectURL(file)
   uploading.value = true
   try {
@@ -105,53 +123,49 @@ async function handleImageChange(event) {
   }
 }
 
+function handleCameraCapture(file) {
+  previewUrl.value = URL.createObjectURL(file)
+  uploading.value = true
+  tasksApi
+    .uploadImage(file)
+    .then((response) => {
+      imgAttachmentKey.value = response.data.attachment_key
+    })
+    .catch((err) => {
+      console.error(err)
+      previewUrl.value = null
+    })
+    .finally(() => {
+      uploading.value = false
+    })
+}
 
 function handleSubmit() {
-  if (!newTask.value.trim()) return;
+  if (!newTask.value.trim()) return
 
   const payload = {
     title: newTask.value.trim(),
     imgAttachmentKey: imgAttachmentKey.value,
-  };
-
-  if (props.editingTask) {
-    emit('update', props.editingTask.id, payload);
-  } else {
-    emit('add', payload);
   }
 
-  newTask.value = '';
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-  previewUrl.value = null;
-  imgAttachmentKey.value = null;
+  if (props.editingTask) {
+    emit('update', props.editingTask.id, payload)
+  } else {
+    emit('add', payload)
+  }
+
+  newTask.value = ''
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = null
+  imgAttachmentKey.value = null
 }
 
 function handleCancel() {
   newTask.value = ''
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = null
   imgAttachmentKey.value = null
   emit('cancel')
-}
-
-import CameraCapture from './CameraCapture.vue'
-const showCameraCapture = ref(false)
-
-function handleCameraCapture(file) {
-  previewUrl.value = URL.createObjectURL(file);
-  uploading.value = true;
-  tasksApi
-    .uploadImage(file)
-    .then((response) => {
-      imgAttachmentKey.value = response.data.attachment_key;
-    })
-    .catch((err) => {
-      console.error(err);
-      previewUrl.value = null;
-    })
-    .finally(() => {
-      uploading.value = false;
-    });
 }
 </script>
 
@@ -223,6 +237,7 @@ function handleCameraCapture(file) {
   background: #f8f9fa;
   border-radius: 8px;
   border: 1px dashed #ccc;
+  margin-bottom: 12px;
 }
 
 .image-preview {
@@ -264,10 +279,50 @@ function handleCameraCapture(file) {
 .upload-status {
   color: #888;
 }
-.image-help {
-  font-size: 0.75rem;
-  color: #999;
-  margin: 0;
-  flex-basis: 100%;
+
+.task-button-secondary {
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.location-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.location-button {
+  padding: 8px 14px;
+  background: white;
+  border: 1.5px solid #27ae60;
+  color: #27ae60;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.location-button:hover:not(:disabled) {
+  background: #eafaf1;
+}
+
+.location-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.location-coords {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.location-error {
+  font-size: 0.8rem;
+  color: #c0392b;
 }
 </style>
