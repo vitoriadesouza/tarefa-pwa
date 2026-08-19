@@ -4,9 +4,14 @@
 
     <TaskForm
       :editing-task="editingTask"
+      :location="location"
+      :loading-location="loadingLocation"
+      :location-error="locationError"
       @add="handleAdd"
       @update="handleUpdate"
       @cancel="handleCancel"
+      @request-location="handleRequestLocation"
+      @clear-location="handleClearLocation"
     />
 
     <div class="search-container">
@@ -63,35 +68,72 @@ import TaskForm from '../components/TaskForm.vue'
 import TaskItem from '../components/TaskItem.vue'
 import InstallButton from '../components/InstallButton.vue'
 import { useTasksStore } from '../stores/tasks.js'
+import { useGeolocation } from '../composables/useGeolocation.js'
 
 const store = useTasksStore()
 const editingTask = ref(null)
 
-// Garante arrays vazios [] como fallback caso a store retorne undefined
-const pendingTasksList = computed(() => store.pendingTasks || [])
-const completedTasksList = computed(() => store.completedTasks || [])
+const {
+  location,
+  loadingLocation,
+  locationError,
+  requestCurrentLocation,
+  clearLocation,
+  setLocation,
+} = useGeolocation()
+
 const filteredTasksList = computed(() => store.filteredTasks || [])
 const allTasksList = computed(() => store.tasks || [])
+
+const pendingTasksList = computed(() =>
+  filteredTasksList.value.filter((t) => !t.done)
+)
+const completedTasksList = computed(() =>
+  filteredTasksList.value.filter((t) => t.done)
+)
 
 onMounted(() => {
   store.fetchTasks()
 })
 
+function handleRequestLocation() {
+  requestCurrentLocation()
+}
+
+function handleClearLocation() {
+  clearLocation()
+}
+
 function handleAdd(payload) {
   store.addTask(payload)
+  clearLocation()
 }
 
 function handleUpdate(id, payload) {
   store.updateTask(id, payload)
   editingTask.value = null
+  clearLocation()
 }
 
 function handleCancel() {
   editingTask.value = null
+  clearLocation()
 }
 
 function handleEdit(task) {
   editingTask.value = task
+
+  if (task.latitude && task.longitude) {
+    setLocation({
+      latitude: task.latitude,
+      longitude: task.longitude,
+      accuracy: task.geolocation_accuracy ?? null,
+      timestamp: task.geolocation_timestamp ?? null,
+      label: task.location_label ?? null,
+    })
+  } else {
+    clearLocation()
+  }
 }
 
 function handleToggle(id) {
@@ -99,7 +141,10 @@ function handleToggle(id) {
 }
 
 function handleRemove(id) {
-  if (editingTask.value?.id === id) editingTask.value = null
+  if (editingTask.value?.id === id) {
+    editingTask.value = null
+    clearLocation()
+  }
   store.removeTask(id)
 }
 </script>

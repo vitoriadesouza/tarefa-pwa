@@ -22,7 +22,6 @@
 
     <!-- Seção de Imagem -->
     <div class="image-section">
-      <!-- Preview da imagem já salva ou capturada -->
       <img
         v-if="previewUrl || editingTask?.img_url"
         :src="previewUrl || editingTask?.img_url"
@@ -30,7 +29,6 @@
         alt="Imagem da tarefa"
       />
 
-      <!-- Input com capture (padrão) -->
       <label class="image-label" :class="{ disabled: uploading }">
         <span v-if="uploading" class="upload-status">Enviando...</span>
         <span v-else>Adicionar imagem</span>
@@ -44,7 +42,6 @@
         />
       </label>
 
-      <!-- Alternativa com preview ao vivo -->
       <button
         type="button"
         class="task-button-secondary"
@@ -58,7 +55,23 @@
         @captured="handleCameraCapture"
       />
     </div>
-    <LocationButton/>
+
+    <!-- Seção de Localização -->
+    <div class="location-container">
+      <LocationButton
+        :location="location"
+        :loading-location="loadingLocation"
+        :location-error="locationError"
+        @request-location="$emit('request-location')"
+        @clear-location="$emit('clear-location')"
+      />
+
+      <!-- Exibição do Mapa Interativo com Leaflet -->
+      <TaskLocationMap
+        v-if="location?.latitude && location?.longitude"
+        :location="location"
+      />
+    </div>
   </form>
 </template>
 
@@ -67,6 +80,8 @@ import { ref, watch } from 'vue'
 import tasksApi from '../api/tasksApi.js'
 import CameraCapture from './CameraCapture.vue'
 import LocationButton from './LocationButton.vue'
+import TaskLocationMap from './TaskLocationMap.vue'
+import { buildLocationPayload } from '../utils/location.js'
 
 const props = defineProps({
   editingTask: {
@@ -87,7 +102,13 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['add', 'update', 'cancel', 'request-location'])
+const emit = defineEmits([
+  'add',
+  'update',
+  'cancel',
+  'request-location',
+  'clear-location',
+])
 
 const newTask = ref('')
 const previewUrl = ref(null)
@@ -143,9 +164,12 @@ function handleCameraCapture(file) {
 function handleSubmit() {
   if (!newTask.value.trim()) return
 
+  const locationData = buildLocationPayload(props.location)
+
   const payload = {
     title: newTask.value.trim(),
-    imgAttachmentKey: imgAttachmentKey.value,
+    imgAttachmentKey: imgAttachmentKey.value || props.editingTask?.img_attachment_key,
+    ...locationData,
   }
 
   if (props.editingTask) {
@@ -289,40 +313,7 @@ function handleCancel() {
   cursor: pointer;
 }
 
-.location-section {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.location-button {
-  padding: 8px 14px;
-  background: white;
-  border: 1.5px solid #27ae60;
-  color: #27ae60;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.location-button:hover:not(:disabled) {
-  background: #eafaf1;
-}
-
-.location-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.location-coords {
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.location-error {
-  font-size: 0.8rem;
-  color: #c0392b;
+.location-container {
+  margin-top: 12px;
 }
 </style>
