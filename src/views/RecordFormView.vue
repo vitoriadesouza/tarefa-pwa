@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import AppHeader from '@/components/layout/AppHeader.vue';
-import AppInput from '@/components/forms/AppInput.vue';
-import AppButton from '@/components/forms/AppButton.vue';
+import AppHeader from '@/components/AppHeader.vue';
+import AppInput from '@/components/AppInput.vue';
+import AppButton from '@/components/AppButton.vue';
 import { useRecords } from '@/composables/useRecords';
 
 const router = useRouter();

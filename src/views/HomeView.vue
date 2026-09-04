@@ -1,139 +1,49 @@
-<template>
-  <div>
-    <p v-if="store.error" class="error-message">{{ store.error }}</p>
-
-    <TaskForm
-      :editing-task="editingTask"
-      :location="location"
-      :loading-location="loadingLocation"
-      :location-error="locationError"
-      @add="handleAdd"
-      @update="handleUpdate"
-      @cancel="handleCancel"
-      @request-location="handleRequestLocation"
-      @clear-location="handleClearLocation"
-    />
-
-    <div class="search-container">
-      <input
-        v-model="store.filterText"
-        type="text"
-        placeholder="Buscar tarefa por título..."
-        class="search-input"
-      />
-    </div>
-
-    <p v-if="store.loading" class="loading-message">Carregando tarefas...</p>
-
-    <template v-else>
-      <section v-if="pendingTasksList.length > 0">
-        <h2 class="section-title">Pendentes ({{ pendingTasksList.length }})</h2>
-        <TaskItem
-          v-for="task in pendingTasksList"
-          :key="task.id"
-          :task="task"
-          @toggle="handleToggle"
-          @remove="handleRemove"
-          @edit="handleEdit"
-        />
-      </section>
-
-      <section v-if="completedTasksList.length > 0">
-        <h2 class="section-title">Concluídas ({{ completedTasksList.length }})</h2>
-        <TaskItem
-          v-for="task in completedTasksList"
-          :key="task.id"
-          :task="task"
-          @toggle="handleToggle"
-          @remove="handleRemove"
-          @edit="handleEdit"
-        />
-      </section>
-
-      <p v-if="allTasksList.length === 0" class="empty-message">
-        Nenhuma tarefa cadastrada. Adicione uma acima.
-      </p>
-      <p v-else-if="filteredTasksList.length === 0" class="empty-message">
-        Nenhuma tarefa encontrada para "{{ store.filterText }}".
-      </p>
-    </template>
-
-    <InstallButton />
-  </div>
-</template>
-
 <script setup>
 import { onMounted, ref, computed } from 'vue'
 import TaskForm from '../components/TaskForm.vue'
 import TaskItem from '../components/TaskItem.vue'
 import InstallButton from '../components/InstallButton.vue'
+//import LocationButton from '../components/LocationButton.vue'
 import { useTasksStore } from '../stores/tasks.js'
-import { useGeolocation } from '../composables/useGeolocation.js'
 
 const store = useTasksStore()
 const editingTask = ref(null)
-
-const {
-  location,
-  loadingLocation,
-  locationError,
-  requestCurrentLocation,
-  clearLocation,
-  setLocation,
-} = useGeolocation()
-
-const filteredTasksList = computed(() => store.filteredTasks || [])
-const allTasksList = computed(() => store.tasks || [])
-
-const pendingTasksList = computed(() =>
-  filteredTasksList.value.filter((t) => !t.done)
-)
-const completedTasksList = computed(() =>
-  filteredTasksList.value.filter((t) => t.done)
-)
+const onlyWithLocation = ref(false)
 
 onMounted(() => {
   store.fetchTasks()
 })
 
-function handleRequestLocation() {
-  requestCurrentLocation()
-}
 
-function handleClearLocation() {
-  clearLocation()
-}
+const filteredPendingTasks = computed(() => {
+  if (onlyWithLocation.value) {
+    return store.pendingTasks.filter((t) => t.latitude != null)
+  }
+  return store.pendingTasks
+})
+
+const filteredCompletedTasks = computed(() => {
+  if (onlyWithLocation.value) {
+    return store.completedTasks.filter((t) => t.latitude != null)
+  }
+  return store.completedTasks
+})
 
 function handleAdd(payload) {
   store.addTask(payload)
-  clearLocation()
 }
 
 function handleUpdate(id, payload) {
   store.updateTask(id, payload)
   editingTask.value = null
-  clearLocation()
 }
 
 function handleCancel() {
   editingTask.value = null
-  clearLocation()
 }
 
 function handleEdit(task) {
   editingTask.value = task
-
-  if (task.latitude && task.longitude) {
-    setLocation({
-      latitude: task.latitude,
-      longitude: task.longitude,
-      accuracy: task.geolocation_accuracy ?? null,
-      timestamp: task.geolocation_timestamp ?? null,
-      label: task.location_label ?? null,
-    })
-  } else {
-    clearLocation()
-  }
 }
 
 function handleToggle(id) {
@@ -141,32 +51,83 @@ function handleToggle(id) {
 }
 
 function handleRemove(id) {
-  if (editingTask.value?.id === id) {
-    editingTask.value = null
-    clearLocation()
-  }
+  if (editingTask.value?.id === id) editingTask.value = null
   store.removeTask(id)
 }
 </script>
 
+<template>
+  <div>
+    <p v-if="store.error" class="error-message">{{ store.error }}</p>
+
+    <TaskForm
+      :editing-task="editingTask"
+      @add="handleAdd"
+      @update="handleUpdate"
+      @cancel="handleCancel"
+    />
+
+    <div class="filters">
+      <label class="filter-label">
+        <input type="checkbox" v-model="onlyWithLocation" />
+        Somente com localização
+      </label>
+    </div>
+
+    <p v-if="store.loading" class="loading-message">Carregando tarefas...</p>
+
+    <template v-else>
+      <section v-if="filteredPendingTasks.length > 0">
+        <h2 class="section-title">Pendentes ({{ filteredPendingTasks.length }})</h2>
+        <TaskItem
+          v-for="task in filteredPendingTasks"
+          :key="task.id"
+          :task="task"
+          @toggle="handleToggle"
+          @remove="handleRemove"
+          @edit="handleEdit"
+        />
+      </section>
+
+      <section v-if="filteredCompletedTasks.length > 0">
+        <h2 class="section-title">Concluídas ({{ filteredCompletedTasks.length }})</h2>
+        <TaskItem
+          v-for="task in filteredCompletedTasks"
+          :key="task.id"
+          :task="task"
+          @toggle="handleToggle"
+          @remove="handleRemove"
+          @edit="handleEdit"
+        />
+      </section>
+
+      <p v-if="store.tasks.length === 0" class="empty-message">
+        Nenhuma tarefa cadastrada. Adicione uma acima.
+      </p>
+      <p v-else-if="onlyWithLocation && filteredPendingTasks.length === 0 && filteredCompletedTasks.length === 0" class="empty-message">
+        Nenhuma tarefa possui localização salva.
+      </p>
+    </template>
+
+    <InstallButton />
+  </div>
+</template>
+
 <style scoped>
-.search-container {
-  margin: 16px 0;
+.filters {
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
 }
 
-.search-input {
-  width: 100%;
-  padding: 10px 12px;
-  font-size: 0.95rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.search-input:focus {
-  border-color: #42b983;
+.filter-label {
+  font-size: 0.9rem;
+  color: #555;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
 }
 
 .section-title {

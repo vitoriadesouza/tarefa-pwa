@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import AppButton from '@/components/forms/AppButton.vue';
+import AppButton from '@/components/AppButton.vue';
 import { useRecords } from '@/composables/useRecords';
 
 const router = useRouter();

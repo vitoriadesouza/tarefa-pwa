@@ -1,143 +1,155 @@
-<!-- src/components/LocationButton.vue -->
+<script setup>
+import { onMounted } from 'vue'
+import { useGeolocation } from '@/composables/useGeolocation'
+import TaskLocationMap from './TaskLocationMap.vue'
+
+const {
+  isSupported,
+  permissionState,
+  loadingLocation,
+  locationError,
+  location,
+  readPermissionState,
+  requestCurrentLocation,
+  clearLocation
+} = useGeolocation()
+
+onMounted(() => {
+  readPermissionState()
+})
+
+async function handleRequestLocation() {
+  const result = await requestCurrentLocation()
+  if (result) {
+    console.log('Localização capturada com sucesso:', result)
+  }
+}
+</script>
+
 <template>
-  <div class="location-section">
-    <div class="button-group">
-      <button
-        type="button"
-        class="location-button"
-        :disabled="loadingLocation"
-        @click="$emit('request-location')"
-      >
-        {{ loadingLocation ? 'Obtendo localização...' : (location ? 'Substituir localização' : 'Obter Localização') }}
-      </button>
+  <div class="geo-container">
+    <h2>Teste de Geolocalização</h2>
 
-      <button
-        v-if="location"
-        type="button"
-        class="remove-button"
-        @click="$emit('clear-location')"
-      >
-        Remover localização
-      </button>
-    </div>
+    <p v-if="!isSupported" class="geo-error">
+      Geolocalização não é suportada neste navegador.
+    </p>
 
-    <div v-if="location" class="location-info">
-      <small v-if="location.label" class="location-label">
-        📍 {{ location.label }}
-      </small>
-      <small class="location-coords">
-        Lat: {{ location.latitude?.toFixed(4) }}, Lng: {{ location.longitude?.toFixed(4) }}
-      </small>
-      <small v-if="formattedDateTime" class="location-time">
-        Obtido em: {{ formattedDateTime }}
-      </small>
-    </div>
+    <div v-else class="content">
+      <p class="permission-status">
+        Estado da permissão: <strong>{{ permissionState }}</strong>
+      </p>
 
-    <div v-if="locationError" class="location-error">
-      {{ locationError }}
+      <div class="actions">
+        <button
+          class="btn-primary"
+          :disabled="loadingLocation"
+          @click="handleRequestLocation"
+        >
+          {{ loadingLocation ? 'Buscando...' : 'Obter Localização' }}
+        </button>
+
+        <button
+          v-if="location"
+          class="btn-secondary"
+          @click="clearLocation"
+        >
+          Limpar Localização
+        </button>
+      </div>
+
+      <p v-if="locationError" class="geo-error">
+        {{ locationError }}
+      </p>
+
+      <div v-if="location" class="location-card">
+        <h3>Localização Capturada:</h3>
+        <ul>
+          <li v-if="location.label"><strong>Endereço / Rua:</strong> {{ location.label }}</li>
+          <li><strong>Latitude:</strong> {{ location.latitude }}</li>
+          <li><strong>Longitude:</strong> {{ location.longitude }}</li>
+          <li><strong>Precisão:</strong> {{ location.accuracy }} metros</li>
+          <li><strong>Data/Hora:</strong> {{ new Date(location.timestamp).toLocaleString() }}</li>
+        </ul>
+
+
+        <TaskLocationMap :location="location" />
+      </div>
     </div>
   </div>
 </template>
 
-<script setup>
-import { computed } from 'vue'
-
-const props = defineProps({
-  location: {
-    type: Object,
-    default: null,
-  },
-  loadingLocation: {
-    type: Boolean,
-    default: false,
-  },
-  locationError: {
-    type: String,
-    default: '',
-  },
-})
-
-defineEmits(['request-location', 'clear-location'])
-
-const formattedDateTime = computed(() => {
-  if (!props.location?.timestamp) return ''
-  const date = new Date(props.location.timestamp)
-  return date.toLocaleString('pt-BR')
-})
-</script>
-
 <style scoped>
-.location-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+.geo-container {
+  max-width: 450px;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-family: sans-serif;
+  background-color: #fff;
 }
 
-.button-group {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.permission-status {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 12px;
 }
 
-.location-button {
-  padding: 8px 14px;
-  background: white;
-  border: 1.5px solid #27ae60;
-  color: #27ae60;
-  border-radius: 6px;
-  font-size: 0.875rem;
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  font-weight: bold;
 }
 
-.location-button:hover:not(:disabled) {
-  background: #eafaf1;
-}
-
-.location-button:disabled {
+button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.remove-button {
-  padding: 8px 12px;
-  background: transparent;
-  border: 1px solid #e74c3c;
-  color: #e74c3c;
+.btn-primary {
+  background-color: #41b883;
+  color: white;
+}
+
+.btn-secondary {
+  background-color: #e0e0e0;
+  color: #333;
+}
+
+.geo-error {
+  color: #d9534f;
+  background-color: #fdf7f7;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #d9534f;
+  margin-top: 10px;
+}
+
+.location-card {
+  background-color: #f8f9fa;
+  padding: 12px;
   border-radius: 6px;
-  font-size: 0.85rem;
-  cursor: pointer;
+  border-left: 4px solid #41b883;
+  margin-top: 15px;
+  text-align: left;
 }
 
-.remove-button:hover {
-  background: #fdf2f2;
+.location-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0 0;
 }
 
-.location-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.location-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #2c3e50;
-}
-
-.location-coords {
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.location-time {
-  font-size: 0.75rem;
-  color: #888;
-}
-
-.location-error {
-  font-size: 0.8rem;
-  color: #c0392b;
+.location-card li {
+  margin-bottom: 6px;
+  font-size: 0.95rem;
 }
 </style>

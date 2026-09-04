@@ -18,7 +18,7 @@ function writeCache(key, value) {
   try {
     localStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(value))
   } catch {
-    // O cache é opcional; não deve impedir o salvamento da tarefa.
+    // O cache é opcional
   }
 }
 
@@ -37,16 +37,32 @@ const geocodingApi = {
       zoom: '18',
       addressdetails: '1',
     })
-    const response = await fetch(`${REVERSE_URL}?${params}`)
-    if (!response.ok) throw new Error(`Falha HTTP ${response.status}`)
 
-    const result = await response.json()
-    const location = {
-      label: extractAddressLabel(result),
-      displayName: result.display_name ?? null,
+    try {
+      const response = await fetch(`${REVERSE_URL}?${params}`)
+
+      if (!response.ok) {
+        throw new Error(`HTTP Error: ${response.status}`)
+      }
+
+      const result = await response.json()
+      const labelExtraida = extractAddressLabel(result)
+
+      const location = {
+        label: labelExtraida || result.display_name || 'Endereço não identificado',
+        displayName: result.display_name ?? null,
+      }
+
+      writeCache(key, location)
+      return location
+    } catch (error) {
+      console.warn('Falha na API de Geocoding. Gerando fallback:', error)
+      // Fallback: Retorna as coordenadas formatadas caso o servidor do mapa falhe
+      return {
+        label: `Coordenadas: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+        displayName: null,
+      }
     }
-    writeCache(key, location)
-    return location
   },
 }
 

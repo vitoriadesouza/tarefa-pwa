@@ -6,16 +6,9 @@ export const useTasksStore = defineStore('tasks', () => {
   const tasks = ref([])
   const loading = ref(false)
   const error = ref(null)
-  const filterText = ref('')
 
   const pendingTasks = computed(() => tasks.value.filter((t) => !t.done))
   const completedTasks = computed(() => tasks.value.filter((t) => t.done))
-
-  const filteredTasks = computed(() => {
-    const text = filterText.value.toLowerCase().trim()
-    if (!text) return tasks.value
-    return tasks.value.filter((t) => t.title.toLowerCase().includes(text))
-  })
 
   async function fetchTasks() {
     loading.value = true
@@ -34,6 +27,7 @@ export const useTasksStore = defineStore('tasks', () => {
   async function addTask(payload) {
     if (!payload.title?.trim()) return
     error.value = null
+
 
     const body = {
       title: payload.title.trim(),
@@ -90,11 +84,12 @@ export const useTasksStore = defineStore('tasks', () => {
     if (payload.title !== undefined) body.title = payload.title.trim()
     if (payload.imgAttachmentKey != null) body.img_attachment_key = payload.imgAttachmentKey
 
-    body.latitude = payload.latitude ?? null
-    body.longitude = payload.longitude ?? null
-    body.geolocation_accuracy = payload.geolocation_accuracy ?? null
-    body.geolocation_timestamp = payload.geolocation_timestamp ?? null
-    body.location_label = payload.location_label ?? null
+
+    if ('latitude' in payload) body.latitude = payload.latitude
+    if ('longitude' in payload) body.longitude = payload.longitude
+    if ('geolocation_accuracy' in payload) body.geolocation_accuracy = payload.geolocation_accuracy
+    if ('geolocation_timestamp' in payload) body.geolocation_timestamp = payload.geolocation_timestamp
+    if ('location_label' in payload) body.location_label = payload.location_label
 
     try {
       const response = await tasksApi.update(id, body)
@@ -110,10 +105,8 @@ export const useTasksStore = defineStore('tasks', () => {
     tasks,
     loading,
     error,
-    filterText,
     pendingTasks,
     completedTasks,
-    filteredTasks,
     fetchTasks,
     addTask,
     toggleTask,
